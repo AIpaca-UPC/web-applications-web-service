@@ -13,5 +13,6 @@ public enum EProfileErrors
     AccountAlreadyHasProfile,
     AuthorizedTutorRequired,
     DeletionApprovalUnavailable,
-    ConcurrentUpdate
+    ConcurrentUpdate,
+    RelationshipNotFound,
 }

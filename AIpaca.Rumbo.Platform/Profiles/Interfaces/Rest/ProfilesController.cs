@@ -24,6 +24,18 @@ public class ProfilesController(
     private readonly IStringLocalizer<ErrorMessages> _errorLocalizer = errorLocalizer;
     private readonly ProblemDetailsFactory _problemDetailsFactory = problemDetailsFactory;
 
+    [HttpGet]
+    [EndpointSummary("Get all profiles")]
+    [EndpointDescription("Get every profile on record, tutors and drivers alike")]
+    [ProducesResponseType(typeof(IEnumerable<ProfileResource>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllProfiles(CancellationToken cancellationToken)
+    {
+        var getAllProfilesQuery = new GetAllProfilesQuery();
+        var profiles = await profileQueryService.Handle(getAllProfilesQuery, cancellationToken);
+        var profileResources = profiles.Select(ProfileResourceFromEntityAssembler.ToResourceFromEntity);
+        return Ok(profileResources);
+    }
+
     [HttpGet("{profileId:int}")]
     [EndpointSummary("Get a profile by Id")]
     [EndpointDescription("Get a profile by Id its unique identifier")]
