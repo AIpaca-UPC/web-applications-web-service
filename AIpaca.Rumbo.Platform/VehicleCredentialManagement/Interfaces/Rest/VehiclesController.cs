@@ -2,6 +2,7 @@ using AIpaca.Rumbo.Platform.Resources.Errors;
 using AIpaca.Rumbo.Platform.Shared.Interfaces.Rest.ProblemDetails;
 using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Application.CommandServices;
 using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Application.QueryServices;
+using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Domain.Model.Commands;
 using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Domain.Model.Queries;
 using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Interfaces.Rest.Resources;
 using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Interfaces.Rest.Transform;
@@ -100,5 +101,20 @@ public class VehiclesController(
         return VehiclesActionsResultAssembler.ToActionResultFromCommandResult(
             this, result, _problemDetailsFactory,
             updated => Ok(VehicleResourceFromEntityAssembler.ToResourceFromEntity(updated)));
+    }
+    
+    [HttpDelete("{vehicleId:int}")]
+    [EndpointSummary("Delete a vehicle")]
+    [EndpointDescription("Remove a vehicle and the documents declared for it")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteVehicle(
+        int vehicleId, CancellationToken cancellationToken)
+    {
+        var command = new DeleteVehicleCommand(vehicleId);
+        var result = await vehicleCommandService.Handle(command, cancellationToken);
+
+        return VehiclesActionsResultAssembler.ToActionResultFromCommandResult(
+            this, result, _problemDetailsFactory, _ => NoContent());
     }
 }
