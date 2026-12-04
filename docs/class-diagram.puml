@@ -1,0 +1,1503 @@
+@startuml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+left to right direction
+title Rumbo Platform — Backend (ASP.NET Core) class diagram
+
+package "Identity & Access Management Bounded Context" as iam {
+  package "Domain" as iam_domain {
+    class User <<aggregate>> {
+      - Id: UserId
+      - Username: string
+      - PasswordHash: string
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+      + UpdateUsername(username): User
+      + UpdatePasswordHash(passwordHash): User
+    }
+    class UserId <<value object>> {
+      - Value: int
+    }
+    class UserRegisteredEvent <<event>> {
+      - UserId: UserId
+      - Username: string
+    }
+    class ChangePasswordCommand <<command>> {
+      - UserId: int
+      - CurrentPassword: string
+      - NewPassword: string
+    }
+    class SignInCommand <<command>> {
+      - Username: string
+      - Password: string
+    }
+    class SignUpCommand <<command>> {
+      - Username: string
+      - Password: string
+    }
+    class GetAllUsersQuery <<query>> {
+    }
+    class GetUserByIdQuery <<query>> {
+      - UserId: int
+    }
+    class GetUserByUsernameQuery <<query>> {
+      - Username: string
+    }
+    interface IUserRepository <<repository>> {
+      + FindByUsernameAsync(username: string): User?
+      + FindByUsernameAsNoTrackingAsync(username: string): User?
+      + FindByIdAsync(id: UserId): User?
+      + FindByIdAsNoTrackingAsync(id: UserId): User?
+      + ExistsByUsernameAsync(username: string): bool
+    }
+  }
+  package "Application" as iam_application {
+    class AuthenticatedAccount <<model>> {
+      - User: User
+      - Token: string
+      - ProfileId: int?
+      - FullName: string?
+      - ProfileType: string?
+    }
+    interface IHashingService <<service>> {
+      + HashPassword(password: string): string
+      + VerifyPassword(password: string, hashedPassword: string): bool
+    }
+    interface ITokenService <<service>> {
+      + GenerateToken(user: User): string
+      + VerifyToken(token: string): int?
+    }
+    interface IUserCommandService <<command service>> {
+      + Handle(command: SignUpCommand): Result<User>
+      + Handle(command: SignInCommand): Result<AuthenticatedAccount>
+      + Handle(command: ChangePasswordCommand): Result<User>
+    }
+    interface IUserQueryService <<query service>> {
+      + Handle(query: GetAllUsersQuery): IEnumerable<User>
+      + Handle(query: GetUserByIdQuery): User?
+      + Handle(query: GetUserByUsernameQuery): User?
+    }
+    class IamContextFacade <<facade>> {
+      + CreateUserAsync(username, password): Task<int>
+      + FetchUserIdByUsernameAsync(username): Task<int>
+      + FetchUsernameByIdAsync(userId): Task<string>
+    }
+    class UserRegisteredEventHandler <<event handler>> {
+      + Handle(notification): Task
+    }
+  }
+  package "Interfaces" as iam_interfaces {
+    class AuthenticationController <<controller>> {
+      .. api/v1/authentication ..
+      + POST /sign-up : SignUp()
+      + POST /sign-in : SignIn()
+    }
+    interface IIamContextFacade <<facade>> {
+      + CreateUserAsync(username: string, password: string): int
+      + FetchUserIdByUsernameAsync(username: string): int
+      + FetchUsernameByIdAsync(userId: int): string
+    }
+    class UsersController <<controller>> {
+      .. api/v1/users ..
+      + GET / : GetAllUsers()
+      + GET /{userId:int} : GetUserById()
+      + PUT /{userId:int}/password : ChangePassword()
+    }
+  }
+}
+
+package "Profiles & Relationship Management Bounded Context" as profiles {
+  package "Domain" as profiles_domain {
+    class DataDeletionRequest <<aggregate>> {
+      - Id: DataDeletionRequestId
+      - StudentId: StudentId
+      - RequestedByTutorId: ProfileId
+      - Status: EDeletionRequestStatus
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+    }
+    class Profile <<aggregate>> {
+      - Id: ProfileId
+      - AccountId: AccountId
+      - Name: PersonName
+      - PhoneNumber: PhoneNumber
+      - ProfileType: EProfileType
+      - FullName: string
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+      + {static} HasValidContact(firstName, lastName, phoneNumber): bool
+      + UpdateContact(firstName, lastName, phoneNumber): void
+    }
+    class Student <<aggregate>> {
+      - Id: StudentId
+      - Name: PersonName
+      - BirthDate: DateOnly
+      - SchoolName: string
+      - Status: EStudentStatus
+      - FullName: string
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+      + {static} HasValidInformation(firstName, lastName, birthDate, schoolName): bool
+      + UpdateInformation(firstName, lastName, birthDate, schoolName, status): void
+    }
+    class TutorStudentRelationship <<entity>> {
+      - Id: TutorStudentRelationshipId
+      - TutorProfileId: ProfileId
+      - StudentId: StudentId
+      - RelationshipType: ERelationshipType
+      - AuthorizationStatus: EAuthorizationStatus
+      - AuthorizedAt: DateTimeOffset
+      - RevokedAt: DateTimeOffset?
+      - IsAuthorized: bool
+      + Revoke(): bool
+    }
+    class AccountId <<value object>> {
+      - Value: int
+    }
+    class DataDeletionRequestId <<value object>> {
+      - Value: int
+    }
+    enum EAuthorizationStatus {
+      Authorized
+      Revoked
+    }
+    enum EDeletionRequestStatus {
+      Pending
+      Approved
+      Rejected
+    }
+    enum EProfileType {
+      Tutor
+      Driver
+    }
+    enum ERelationshipType {
+      Mother
+      Father
+      LegalGuardian
+      Other
+    }
+    enum EStudentStatus {
+      Active
+      Inactive
+    }
+    class PersonName <<value object>> {
+      - FirstName: string
+      - LastName: string
+      - FullName: string
+    }
+    class PhoneNumber <<value object>> {
+      - Number: string
+    }
+    class ProfileId <<value object>> {
+      - Value: int
+    }
+    class ServiceEnrollmentId <<value object>> {
+      - Value: int
+    }
+    class StudentId <<value object>> {
+      - Value: int
+    }
+    class TutorStudentRelationshipId <<value object>> {
+      - Value: int
+    }
+    class AuthorizeTutorStudentRelationshipCommand <<command>> {
+      - TutorProfileId: ProfileId
+      - StudentId: StudentId
+      - RelationshipType: ERelationshipType
+      - AuthorizationStatus: EAuthorizationStatus
+    }
+    class CreateProfileCommand <<command>> {
+      - AccountId: AccountId
+      - FirstName: string
+      - LastName: string
+      - PhoneNumber: string
+      - ProfileType: EProfileType
+    }
+    class RegisterStudentCommand <<command>> {
+      - FirstName: string
+      - LastName: string
+      - BirthDate: DateOnly
+      - SchoolName: string
+    }
+    class RequestStudentDataDeletionCommand <<command>> {
+      - StudentId: StudentId
+      - RequestedByProfileId: ProfileId
+    }
+    class ResolveDataDeletionRequestCommand <<command>> {
+      - DeletionRequestId: DataDeletionRequestId
+      - Status: EDeletionRequestStatus
+      - ResolutionNote: string
+    }
+    class RevokeTutorStudentRelationshipByIdCommand <<command>> {
+      - RelationshipId: TutorStudentRelationshipId
+    }
+    class RevokeTutorStudentRelationshipCommand <<command>> {
+      - TutorProfileId: ProfileId
+      - StudentId: StudentId
+    }
+    class UpdateProfileContactCommand <<command>> {
+      - ProfileId: ProfileId
+      - FirstName: string
+      - LastName: string
+      - PhoneNumber: string
+    }
+    class UpdateStudentInformationCommand <<command>> {
+      - StudentId: StudentId
+      - FirstName: string
+      - LastName: string
+      - BirthDate: DateOnly
+      - SchoolName: string
+      - Status: EStudentStatus
+    }
+    class GetActiveTutorStudentRelationshipByTutorIdAndStudentIdQuery <<query>> {
+      - TutorId: ProfileId
+      - StudentId: StudentId
+    }
+    class GetAllDataDeletionRequestsByRequestedByProfileIdQuery <<query>> {
+      - RequestedByProfileId: ProfileId
+    }
+    class GetAllProfilesQuery <<query>> {
+    }
+    class GetAllStudentsByDriverIdQuery <<query>> {
+      - DriverId: ProfileId
+    }
+    class GetAllStudentsByTutorIdQuery <<query>> {
+      - TutorId: ProfileId
+    }
+    class GetAllStudentsQuery <<query>> {
+    }
+    class GetAllTutorStudentRelationshipsByStudentIdQuery <<query>> {
+      - StudentId: StudentId
+    }
+    class GetAllTutorStudentRelationshipsByTutorIdQuery <<query>> {
+      - TutorId: ProfileId
+    }
+    class GetAllTutorStudentRelationshipsQuery <<query>> {
+    }
+    class GetDataDeletionRequestByIdQuery <<query>> {
+      - DeletionRequestId: DataDeletionRequestId
+    }
+    class GetProfileByAccountIdQuery <<query>> {
+      - AccountId: AccountId
+    }
+    class GetProfileByIdQuery <<query>> {
+      - ProfileId: ProfileId
+    }
+    class GetServiceEnrollmentByIdQuery <<query>> {
+      - EnrollmentId: ServiceEnrollmentId
+    }
+    class GetStudentByIdQuery <<query>> {
+      - StudentId: StudentId
+    }
+    interface IDataDeletionRequestRepository <<repository>> {
+      + FindByIdAsync(id: DataDeletionRequestId): DataDeletionRequest?
+      + FindByIdAsNoTrackingAsync(id: DataDeletionRequestId): DataDeletionRequest?
+      + FindAllByRequestedByProfileIdAsync(requesterId: ProfileId): IEnumerable<DataDeletionRequest>
+    }
+    interface IProfileRepository <<repository>> {
+      + FindByIdAsync(id: ProfileId): Profile?
+      + FindByIdAsNoTrackingAsync(id: ProfileId): Profile?
+      + FindByAccountIdAsync(accountId: AccountId): Profile?
+      + ExistsByAccountIdAsync(accountId: AccountId): bool
+    }
+    interface IStudentRepository <<repository>> {
+      + FindByIdAsync(id: StudentId): Student?
+      + FindByIdAsNoTrackingAsync(id: StudentId): Student?
+      + FindAllByIdsAsync(ids: IEnumerable<StudentId>): IEnumerable<Student>
+      + FindAllByAuthorizedTutorProfileIdAsync(tutorId: ProfileId): IEnumerable<Student>
+      + FindAllByTutorProfileIdAsync(tutorId: ProfileId): IEnumerable<Student>
+    }
+    interface ITutorStudentRelationshipRepository <<repository>> {
+      + FindByIdAsync(id: TutorStudentRelationshipId): TutorStudentRelationship?
+      + ListByTutorIdAsync(tutorId: ProfileId): IEnumerable<TutorStudentRelationship>
+      + ListByStudentIdAsync(studentId: StudentId): IEnumerable<TutorStudentRelationship>
+      + FindActiveAsync(tutorId: ProfileId, studentId: StudentId): TutorStudentRelationship?
+    }
+  }
+  package "Application" as profiles_application {
+    interface IDataDeletionRequestCommandService <<command service>> {
+      + Handle(command: RequestStudentDataDeletionCommand): Result<DataDeletionRequest>
+    }
+    interface IDataDeletionRequestQueryService <<query service>> {
+      + Handle(query: GetDataDeletionRequestByIdQuery): DataDeletionRequest?
+      + Handle(query: GetAllDataDeletionRequestsByRequestedByProfileIdQuery): IEnumerable<DataDeletionRequest>
+    }
+    interface IProfileCommandService <<command service>> {
+      + Handle(command: CreateProfileCommand): Result<Profile>
+      + Handle(command: UpdateProfileContactCommand): Result<Profile>
+    }
+    interface IProfileQueryService <<query service>> {
+      + Handle(query: GetProfileByIdQuery): Profile?
+      + Handle(query: GetProfileByAccountIdQuery): Profile?
+      + Handle(query: GetAllProfilesQuery): IEnumerable<Profile>
+    }
+    interface IStudentCommandService <<command service>> {
+      + Handle(command: RegisterStudentCommand): Result<Student>
+      + Handle(command: UpdateStudentInformationCommand): Result<Student>
+    }
+    interface IStudentQueryService <<query service>> {
+      + Handle(query: GetAllStudentsQuery): IEnumerable<Student>
+      + Handle(query: GetStudentByIdQuery): Student?
+      + Handle(query: GetAllStudentsByTutorIdQuery): IEnumerable<Student>
+    }
+    interface ITutorStudentRelationshipCommandService <<command service>> {
+      + Handle(command: AuthorizeTutorStudentRelationshipCommand): Result<TutorStudentRelationship>
+      + Handle(command: RevokeTutorStudentRelationshipCommand): Result<TutorStudentRelationship>
+      + Handle(command: RevokeTutorStudentRelationshipByIdCommand): Result<TutorStudentRelationship>
+    }
+    interface ITutorStudentRelationshipQueryService <<query service>> {
+      + Handle(query: GetAllTutorStudentRelationshipsQuery): IEnumerable<TutorStudentRelationship>
+      + Handle(query: GetAllTutorStudentRelationshipsByTutorIdQuery): IEnumerable<TutorStudentRelationship>
+      + Handle(query: GetAllTutorStudentRelationshipsByStudentIdQuery): IEnumerable<TutorStudentRelationship>
+      + Handle(query: GetActiveTutorStudentRelationshipByTutorIdAndStudentIdQuery): TutorStudentRelationship?
+    }
+    class ProfilesContextFacade <<facade>> {
+      + FetchStudentFullNameByIdAsync(studentId): Task<string?>
+      + FetchStudentFullNamesByIdsAsync(studentIds): Task<IReadOnlyDictionary<int, string>>
+      + FetchProfileFullNameByIdAsync(profileId): Task<string?>
+      + FetchProfileByAccountIdAsync(accountId): Task<ProfileSnapshot?>
+    }
+  }
+  package "Interfaces" as profiles_interfaces {
+    class DataDeletionRequestsController <<controller>> {
+      .. api/v1/data-deletion-requests ..
+      + GET /{dataDeletionRequestId:int} : GetDataDeletionRequestById()
+      + GET /requesters/{requestedByProfileId:int} : GetAllDataDeletionRequestsByRequestedByProfileId()
+      + POST / : RequestStudentDataDeletion()
+    }
+    interface IProfilesContextFacade <<facade>> {
+      + FetchStudentFullNameByIdAsync(studentId: int): string?
+      + FetchStudentFullNamesByIdsAsync(studentIds: IEnumerable<int>): IReadOnlyDictionary<int, string>
+      + FetchProfileFullNameByIdAsync(profileId: int): string?
+      + FetchProfileByAccountIdAsync(accountId: int): ProfileSnapshot?
+    }
+    class ProfileSnapshot <<facade>> {
+      - ProfileId: int
+      - FullName: string
+      - ProfileType: string
+    }
+    class ProfilesController <<controller>> {
+      .. api/v1/profiles ..
+      + GET / : GetAllProfiles()
+      + GET /{profileId:int} : GetProfileById()
+      + GET /accounts/{accountId:int} : GetProfileByAccountId()
+      + POST / : CreateProfile()
+      + PUT /{profileId:int} : UpdateProfile()
+    }
+    class StudentsController <<controller>> {
+      .. api/v1/students ..
+      + GET /{studentId:int} : GetStudentById()
+      + GET / : GetAllStudents()
+      + GET /tutors/{tutorId:int} : GetAllStudentsByTutorId()
+      + POST / : RegisterStudent()
+      + PUT /{studentId:int} : UpdateStudent()
+    }
+    class TutorStudentRelationshipsController <<controller>> {
+      .. api/v1/tutor-student-relationships ..
+      + GET / : GetRelationships()
+      + POST / : AuthorizeTutor()
+      + PUT /{relationshipId:int} : RevokeTutor()
+    }
+  }
+}
+
+package "Vehicle & Credential Management Bounded Context" as vehicles {
+  package "Domain" as vehicles_domain {
+    class Vehicle <<aggregate>> {
+      - Id: VehicleId
+      - Plate: LicensePlate
+      - Brand: string
+      - Model: string
+      - Capacity: int
+      - Year: int
+      - Status: EVehicleStatus
+      - DriverName: string
+      - Credentials: IReadOnlyCollection<Credential>
+      - LicensePlate: string
+      - IsActive: bool
+      - HasAllCredentialsVerified: bool
+      + Update(command): void
+      + RegisterCredentialVerification(command): bool
+    }
+    class Credential <<value object>> {
+      - Type: ECredentialType
+      - Number: string
+      - ExpiresAt: DateOnly?
+      - VerificationStatus: EVerificationStatus
+      - VerificationSource: string
+      - VerifiedAt: DateTimeOffset?
+      - IsExpired: bool
+      - DisplayStatus: ECredentialDisplayStatus
+      + WithVerification(verified, source): Credential
+      + AsPending(): Credential
+    }
+    enum ECredentialDisplayStatus {
+      Pending
+      Verified
+      Failed
+      Expired
+    }
+    enum ECredentialType {
+      Soat
+      Citv
+      DriverLicense
+    }
+    enum EVehicleStatus {
+      Active
+      Inactive
+      Maintenance
+    }
+    enum EVerificationStatus {
+      Pending
+      Verified
+      Failed
+    }
+    class LicensePlate <<value object>> {
+      - Value: string
+    }
+    class VehicleId <<value object>> {
+      - Value: int
+    }
+    class VehicleRegisteredEvent <<event>> {
+      - VehicleId: VehicleId
+      - Plate: LicensePlate
+    }
+    class CreateVehicleCommand <<command>> {
+      - LicensePlate: string
+      - Brand: string
+      - Model: string
+      - Capacity: int
+      - Year: int
+      - Status: EVehicleStatus
+      - DriverName: string
+      - ...
+    }
+    class CredentialDeclaration <<command>> {
+      - Type: ECredentialType
+      - Number: string
+      - ExpiresAt: DateOnly?
+    }
+    class DeleteVehicleCommand <<command>> {
+      - VehicleId: int
+    }
+    class RegisterCredentialVerificationCommand <<command>> {
+      - VehicleId: int
+      - Type: ECredentialType
+      - Answered: bool
+      - Verified: bool
+      - Source: string
+    }
+    class UpdateVehicleCommand <<command>> {
+      - VehicleId: int
+      - LicensePlate: string
+      - Brand: string
+      - Model: string
+      - Capacity: int
+      - Year: int
+      - Status: EVehicleStatus
+      - ...
+    }
+    class GetAllVehiclesQuery <<query>> {
+    }
+    class GetVehicleByIdQuery <<query>> {
+      - VehicleId: int
+    }
+    interface IVehicleRepository <<repository>> {
+      + FindByIdAsync(id: VehicleId): Vehicle?
+      + FindByLicensePlateAsync(plate: LicensePlate): Vehicle?
+      + ExistsByLicensePlateAsync(plate: LicensePlate): bool
+      + FindByIdAsNoTrackingAsync(id: VehicleId): Vehicle?
+    }
+  }
+  package "Application" as vehicles_application {
+    interface IVehicleCommandService <<command service>> {
+      + Handle(command: CreateVehicleCommand): Result<Vehicle>
+      + Handle(command: UpdateVehicleCommand): Result<Vehicle>
+      + Handle(command: RegisterCredentialVerificationCommand): Result<Vehicle>
+      + Handle(command: DeleteVehicleCommand): Result<Vehicle>
+    }
+    interface IVehicleQueryService <<query service>> {
+      + Handle(query: GetAllVehiclesQuery): IEnumerable<Vehicle>
+      + Handle(query: GetVehicleByIdQuery): Vehicle?
+    }
+    class VehiclesContextFacade <<facade>> {
+      + FetchVehicleByIdAsync(vehicleId): Task<VehicleSnapshot?>
+    }
+  }
+  package "Interfaces" as vehicles_interfaces {
+    interface IVehiclesContextFacade <<facade>> {
+      + FetchVehicleByIdAsync(vehicleId: int): VehicleSnapshot?
+    }
+    class VehicleSnapshot <<facade>> {
+      - VehicleId: int
+      - LicensePlate: string
+      - DriverName: string
+      - Status: string
+    }
+    class VehiclesController <<controller>> {
+      .. api/v1/vehicles ..
+      + GET / : GetAllVehicles()
+      + GET /{vehicleId:int} : GetVehicleById()
+      + POST / : CreateVehicle()
+      + PUT /{vehicleId:int} : UpdateVehicle()
+      + POST /{vehicleId:int}/credential-verifications : RegisterCredentialVerification()
+      + DELETE /{vehicleId:int} : DeleteVehicle()
+    }
+  }
+}
+
+package "Route & Schedule Management Bounded Context" as routes {
+  package "Domain" as routes_domain {
+    class Route <<aggregate>> {
+      - Id: RouteId
+      - DriverProfileId: DriverProfileId
+      - Name: string
+      - Code: string
+      - Shift: ERouteShift
+      - Status: ERouteStatus
+      - VehicleId: VehicleId?
+      - DepartureTime: TimeOnly?
+      - ScheduleConfirmed: bool
+      - Stops: IReadOnlyCollection<RouteStop>
+      - Schedule: IReadOnlyCollection<RouteSchedule>
+      - Assignments: IReadOnlyCollection<RouteAssignment>
+      - IsPublished: bool
+      + UpdateInformation(name, shift, vehicleId): void
+      + ReplaceStops(proposed): void
+      + UpdateSchedule(proposed, confirmed): void
+      + AssignStudent(stopId, studentId): void
+      + UnassignStudent(stopId): void
+      + ReplaceAssignments(proposed): void
+      + Publish(): void
+      + HasStop(stopId): bool
+      + IsStudentAssigned(studentId): bool
+      + OperatesOn(day): bool
+      + FindAssignment(studentId): RouteAssignment?
+    }
+    class RouteAssignment <<entity>> {
+      - Id: int
+      - StopId: int
+      - StudentId: StudentId
+    }
+    class RouteStop <<entity>> {
+      - Id: int
+      - Address: string
+      - Position: int
+    }
+    class DriverProfileId <<value object>> {
+      - Value: int
+    }
+    enum ERouteShift {
+      Morning
+      Afternoon
+    }
+    enum ERouteStatus {
+      Configurable
+      Published
+    }
+    class RouteId <<value object>> {
+      - Value: int
+    }
+    class RouteSchedule <<value object>> {
+      - DayOfWeek: DayOfWeek
+      - DepartureTime: TimeOnly
+    }
+    class "StudentId" as routes_StudentId <<value object>> {
+      - Value: int
+    }
+    class "VehicleId" as routes_VehicleId <<value object>> {
+      - Value: int
+    }
+    class AssignStudentToRouteCommand <<command>> {
+      - RouteId: int
+      - StopId: int
+      - StudentId: int
+    }
+    class CreateRouteCommand <<command>> {
+      - DriverProfileId: int
+      - Name: string
+      - Shift: ERouteShift
+      - VehicleId: int?
+      - Stops: IReadOnlyCollection<RouteStop>
+      - Schedule: IReadOnlyCollection<RouteSchedule>
+      - ScheduleConfirmed: bool
+    }
+    class DeleteRouteCommand <<command>> {
+      - RouteId: int
+    }
+    class PublishRouteCommand <<command>> {
+      - RouteId: int
+    }
+    class ReplaceRouteAssignmentsCommand <<command>> {
+      - RouteId: int
+      - Assignments: IReadOnlyCollection<RouteAssignment>
+    }
+    class UnassignStudentFromRouteCommand <<command>> {
+      - RouteId: int
+      - StopId: int
+    }
+    class UpdateRouteCommand <<command>> {
+      - RouteId: int
+      - Name: string
+      - Shift: ERouteShift
+      - VehicleId: int?
+      - Stops: IReadOnlyCollection<RouteStop>
+      - Schedule: IReadOnlyCollection<RouteSchedule>
+      - ScheduleConfirmed: bool
+    }
+    class UpdateRouteScheduleCommand <<command>> {
+      - RouteId: int
+      - Schedule: IReadOnlyCollection<RouteSchedule>
+      - Confirm: bool
+    }
+    class GetAllRoutesByDriverProfileIdQuery <<query>> {
+      - DriverProfileId: int
+    }
+    class GetAllRoutesQuery <<query>> {
+    }
+    class GetRouteByIdQuery <<query>> {
+      - RouteId: int
+    }
+    interface IRouteRepository <<repository>> {
+      + FindByIdAsync(id: RouteId): Route?
+      + FindByIdAsNoTrackingAsync(id: RouteId): Route?
+      + FindAllByDriverProfileIdAsync(driverProfileId: DriverProfileId): IEnumerable<Route>
+      + ExistsByIdAsync(id: RouteId): bool
+    }
+  }
+  package "Application" as routes_application {
+    interface IRouteCommandService <<command service>> {
+      + Handle(command: CreateRouteCommand): Result<Route>
+      + Handle(command: UpdateRouteCommand): Result<Route>
+      + Handle(command: UpdateRouteScheduleCommand): Result<Route>
+      + Handle(command: AssignStudentToRouteCommand): Result<Route>
+      + Handle(command: UnassignStudentFromRouteCommand): Result<Route>
+      + Handle(command: ReplaceRouteAssignmentsCommand): Result<Route>
+      + Handle(command: PublishRouteCommand): Result<Route>
+      + Handle(command: DeleteRouteCommand): Result<int>
+    }
+    interface IRouteQueryService <<query service>> {
+      + Handle(query: GetAllRoutesQuery): IEnumerable<Route>
+      + Handle(query: GetRouteByIdQuery): Route?
+      + Handle(query: GetAllRoutesByDriverProfileIdQuery): IEnumerable<Route>
+    }
+    class RouteContextFacade <<facade>> {
+      + FetchPublishedRouteByIdAsync(routeId): Task<PublishedRouteSnapshot?>
+      + FetchDepartureTimeAsync(routeId, dayOfWeek): Task<TimeOnly?>
+    }
+  }
+  package "Interfaces" as routes_interfaces {
+    interface IRouteContextFacade <<facade>> {
+      + FetchPublishedRouteByIdAsync(routeId: int): PublishedRouteSnapshot?
+      + FetchDepartureTimeAsync(routeId: int, dayOfWeek: DayOfWeek): TimeOnly?
+    }
+    class PublishedRouteSnapshot <<facade>> {
+      - RouteId: int
+      - Name: string
+      - Code: string
+      - Shift: string
+      - DriverProfileId: int
+      - VehicleId: int?
+      - Stops: IReadOnlyCollection<RouteStopSnapshot>
+    }
+    class RouteStopSnapshot <<facade>> {
+      - StopId: int
+      - Position: int
+      - Address: string
+      - StudentId: int?
+    }
+    class RoutesController <<controller>> {
+      .. api/v1/routes ..
+      + GET / : GetAllRoutes()
+      + GET /{routeId:int} : GetRouteById()
+      + POST / : CreateRoute()
+      + PUT /{routeId:int} : UpdateRoute()
+      + PUT /{routeId:int}/schedule : UpdateRouteSchedule()
+      + PUT /{routeId:int}/stops/{stopId:int}/student : AssignStudent()
+      + DELETE /{routeId:int}/stops/{stopId:int}/student : UnassignStudent()
+      + PUT /{routeId:int}/assignments : ReplaceAssignments()
+      + POST /{routeId:int}/publish : PublishRoute()
+      + DELETE /{routeId:int} : DeleteRoute()
+    }
+  }
+}
+
+package "Trip Execution & Monitoring Bounded Context" as trips {
+  package "Domain" as trips_domain {
+    class Trip <<aggregate>> {
+      - Id: TripId
+      - RouteId: RouteId
+      - RouteName: string
+      - RouteCode: string
+      - Shift: ETripShift
+      - ServiceDate: DateOnly
+      - Status: ETripStatus
+      - DriverProfileId: DriverProfileId
+      - DriverName: string
+      - VehicleId: VehicleId?
+      - VehiclePlate: string
+      - StartedAt: DateTimeOffset?
+      - CompletedAt: DateTimeOffset?
+      - Stops: IReadOnlyCollection<TripStop>
+      - Passengers: IReadOnlyCollection<TripPassenger>
+      - IsFinished: bool
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+      + CanTransitionTo(target): bool
+      + Start(): void
+      + Complete(): void
+      + Cancel(): void
+      + ConfirmStop(stopId): void
+      + SkipStop(stopId): void
+      + ApplyStopStatus(stopId, status): void
+      + ApplyStatus(status): void
+      + FindStop(stopId): TripStop?
+      + PassengersAt(stopPosition): IEnumerable<TripPassenger>
+      + Carries(studentId): bool
+    }
+    class TripPassenger <<entity>> {
+      - Id: int
+      - StopPosition: int
+      - StudentId: StudentId
+      - FullName: string
+    }
+    class TripStop <<entity>> {
+      - Id: int
+      - Position: int
+      - Address: string
+      - ScheduledTime: TimeOnly?
+      - Status: ETripStopStatus
+      - ConfirmedAt: DateTimeOffset?
+      - IsPending: bool
+    }
+    class "DriverProfileId" as trips_DriverProfileId <<value object>> {
+      - Value: int
+    }
+    enum ETripShift {
+      Morning
+      Afternoon
+    }
+    enum ETripStatus {
+      Scheduled
+      InProgress
+      Completed
+      Cancelled
+    }
+    enum ETripStopStatus {
+      Pending
+      Confirmed
+      Skipped
+    }
+    class "RouteId" as trips_RouteId <<value object>> {
+      - Value: int
+    }
+    class "StudentId" as trips_StudentId <<value object>> {
+      - Value: int
+    }
+    class TripId <<value object>> {
+      - Value: int
+    }
+    class "VehicleId" as trips_VehicleId <<value object>> {
+      - Value: int
+    }
+    class CancelTripCommand <<command>> {
+      - TripId: int
+    }
+    class CompleteTripCommand <<command>> {
+      - TripId: int
+    }
+    class ConfirmTripStopCommand <<command>> {
+      - TripId: int
+      - StopId: int
+    }
+    class GenerateTripCommand <<command>> {
+      - RouteId: int
+      - ServiceDate: DateOnly
+    }
+    class SkipTripStopCommand <<command>> {
+      - TripId: int
+      - StopId: int
+    }
+    class StartTripCommand <<command>> {
+      - TripId: int
+    }
+    class TripStopStatusUpdate <<command>> {
+      - StopId: int
+      - Status: ETripStopStatus
+    }
+    class UpdateTripCommand <<command>> {
+      - TripId: int
+      - Status: ETripStatus?
+      - Stops: IReadOnlyCollection<TripStopStatusUpdate>
+    }
+    class GetAllTripsQuery <<query>> {
+    }
+    class GetTripByIdQuery <<query>> {
+      - TripId: int
+    }
+    class GetTripsByDriverProfileIdQuery <<query>> {
+      - DriverProfileId: int
+    }
+    class GetTripsByServiceDateQuery <<query>> {
+      - ServiceDate: DateOnly
+    }
+    class GetTripsByStudentIdQuery <<query>> {
+      - StudentId: int
+    }
+    interface ITripRepository <<repository>> {
+      + FindByIdAsync(id: TripId): Trip?
+      + FindByIdAsNoTrackingAsync(id: TripId): Trip?
+      + FindAllByDriverProfileIdAsync(driverProfileId: DriverProfileId): IEnumerable<Trip>
+      + FindAllByStudentIdAsync(studentId: StudentId): IEnumerable<Trip>
+      + FindAllByServiceDateAsync(serviceDate: DateOnly): IEnumerable<Trip>
+      + ExistsForRouteAndDateAsync(routeId: RouteId, serviceDate: DateOnly): bool
+      + ListAsNoTrackingWithDetailsAsync(): IEnumerable<Trip>
+    }
+  }
+  package "Application" as trips_application {
+    interface ITripCommandService <<command service>> {
+      + Handle(command: GenerateTripCommand): Result<Trip>
+      + Handle(command: UpdateTripCommand): Result<Trip>
+      + Handle(command: StartTripCommand): Result<Trip>
+      + Handle(command: CompleteTripCommand): Result<Trip>
+      + Handle(command: CancelTripCommand): Result<Trip>
+      + Handle(command: ConfirmTripStopCommand): Result<Trip>
+      + Handle(command: SkipTripStopCommand): Result<Trip>
+    }
+    interface ITripQueryService <<query service>> {
+      + Handle(query: GetAllTripsQuery): IEnumerable<Trip>
+      + Handle(query: GetTripByIdQuery): Trip?
+      + Handle(query: GetTripsByDriverProfileIdQuery): IEnumerable<Trip>
+      + Handle(query: GetTripsByStudentIdQuery): IEnumerable<Trip>
+      + Handle(query: GetTripsByServiceDateQuery): IEnumerable<Trip>
+    }
+  }
+  package "Interfaces" as trips_interfaces {
+    class TripsController <<controller>> {
+      .. api/v1/trips ..
+      + GET / : GetAllTrips()
+      + GET /{tripId:int} : GetTripById()
+      + POST / : GenerateTrip()
+      + PUT /{tripId:int} : UpdateTrip()
+      + POST /{tripId:int}/start : StartTrip()
+      + POST /{tripId:int}/complete : CompleteTrip()
+      + POST /{tripId:int}/cancel : CancelTrip()
+      + PATCH /{tripId:int}/stops/{stopId:int}/confirm : ConfirmStop()
+      + PATCH /{tripId:int}/stops/{stopId:int}/skip : SkipStop()
+    }
+  }
+}
+
+package "Alerting & Incident Management Bounded Context" as alerting {
+  package "Domain" as alerting_domain {
+    class Delay <<aggregate>> {
+      - Id: DelayId
+      - Cause: string
+      - Priority: EAlertPriority
+      - Magnitude: EDelayMagnitude
+      - AffectedStudents: IReadOnlyCollection<AffectedStudent>
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+      + {static} HasValidCause(cause): bool
+      + Revise(cause, priority, magnitude, studentIds): void
+    }
+    class Incident <<aggregate>> {
+      - Id: IncidentId
+      - Title: string
+      - Message: string
+      - Priority: EAlertPriority
+      - ResolvedAt: DateTimeOffset?
+      - IsResolved: bool
+      - AffectedStudents: IReadOnlyCollection<AffectedStudent>
+      - CreatedAt: DateTimeOffset?
+      - UpdatedAt: DateTimeOffset?
+      + {static} HasValidContent(title, message): bool
+      + Revise(title, message, priority, studentIds): void
+      + Says(title, message, priority, studentIds): bool
+      + Resolve(): bool
+    }
+    class Notification <<aggregate>> {
+      - Id: NotificationId
+      - Category: ENotificationCategory
+      - Type: ENotificationType
+      - Priority: ENotificationPriority
+      - Title: String
+      - Message: String
+      - ReadAt: DateTimeOffset?
+      - RouteId: RouteId
+      - TripId: TripId
+      - StudentId: StudentId
+      - RecipientProfileId: ProfileId
+      - JourneyEventType: EJourneyEventType?
+      + MarkAsRead(): void
+      + IsRead(): bool
+      + IsCritical(): bool
+      + IsJourneyNotification(): bool
+    }
+    class AffectedStudent <<entity>> {
+      - Id: int
+      - StudentId: StudentId
+    }
+    class DelayId <<value object>> {
+      - Value: int
+    }
+    enum EAlertPriority {
+      Regular
+      Important
+      Critical
+    }
+    enum EDelayMagnitude {
+      FiveMinutes
+      TenMinutes
+      FifteenMinutesOrMore
+    }
+    enum EJourneyEventType {
+      RoutePublished
+      TripPlanned
+      TripStarted
+      StopServed
+      Absent
+      StudentArrived
+      TripCanceled
+      TripCompleted
+    }
+    enum ENotificationCategory {
+      General
+      StudentJourney
+    }
+    enum ENotificationPriority {
+      Regular
+      Critical
+    }
+    enum ENotificationType {
+      Information
+      Success
+      Important
+      Warning
+    }
+    class IncidentId <<value object>> {
+      - Value: int
+    }
+    class NotificationId <<value object>> {
+      - Value: int
+    }
+    class "ProfileId" as alerting_ProfileId <<value object>> {
+      - Value: int
+    }
+    class "RouteId" as alerting_RouteId <<value object>> {
+      - Value: int
+    }
+    class "StudentId" as alerting_StudentId <<value object>> {
+      - Value: int
+    }
+    class "TripId" as alerting_TripId <<value object>> {
+      - Value: int
+    }
+    class NotificationCreatedEvent <<event>> {
+    }
+    class NotificationReadEvent <<event>> {
+    }
+    class CreateDelayCommand <<command>> {
+      - Cause: string
+      - Priority: EAlertPriority
+      - Magnitude: EDelayMagnitude
+      - StudentIds: IReadOnlyCollection<StudentId>
+    }
+    class CreateIncidentCommand <<command>> {
+      - Title: string
+      - Message: string
+      - Priority: EAlertPriority
+      - StudentIds: IReadOnlyCollection<StudentId>
+    }
+    class CreateNotificationCommand <<command>> {
+      - Category: ENotificationCategory
+      - Type: ENotificationType
+      - Priority: ENotificationPriority
+      - Title: string
+      - Message: string
+      - JourneyEventType: EJourneyEventType?
+      - RouteId: int
+      - ...
+    }
+    class DeleteDelayCommand <<command>> {
+      - DelayId: DelayId
+    }
+    class DeleteIncidentCommand <<command>> {
+      - IncidentId: IncidentId
+    }
+    class DeleteNotificationCommand <<command>> {
+    }
+    class MarkNotificationAsReadCommand <<command>> {
+      - NotificationId: NotificationId
+    }
+    class UpdateDelayCommand <<command>> {
+      - DelayId: DelayId
+      - Cause: string
+      - Priority: EAlertPriority
+      - Magnitude: EDelayMagnitude
+      - StudentIds: IReadOnlyCollection<StudentId>
+    }
+    class UpdateIncidentCommand <<command>> {
+      - IncidentId: IncidentId
+      - Title: string
+      - Message: string
+      - Priority: EAlertPriority
+      - StudentIds: IReadOnlyCollection<StudentId>
+      - Resolved: bool
+    }
+    class GetAllDelaysQuery <<query>> {
+    }
+    class GetAllIncidentsQuery <<query>> {
+    }
+    class GetAllNotificationsQuery <<query>> {
+    }
+    class GetDelayByIdQuery <<query>> {
+      - DelayId: DelayId
+    }
+    class GetIncidentByIdQuery <<query>> {
+      - IncidentId: IncidentId
+    }
+    class GetNotificationsByProfileIdQuery <<query>> {
+      - ProfileId: ProfileId
+    }
+    class GetNotificationsByStudentIdQuery <<query>> {
+      - StudentId: StudentId
+    }
+    interface IDelayRepository <<repository>> {
+      + FindByIdAsync(id: DelayId): Delay?
+      + ListNewestFirstAsync(): IEnumerable<Delay>
+    }
+    interface IIncidentRepository <<repository>> {
+      + FindByIdAsync(id: IncidentId): Incident?
+      + ListNewestFirstAsync(): IEnumerable<Incident>
+    }
+    interface INotificationRepository <<repository>> {
+      + FindByIdAsync(id: NotificationId): Notification?
+      + FindByProfileIdAsync(profileId: ProfileId): IEnumerable<Notification>
+      + FindByStudentIdAsync(studentId: StudentId): IEnumerable<Notification>
+    }
+  }
+  package "Application" as alerting_application {
+    interface IDelayCommandService <<command service>> {
+      + Handle(command: CreateDelayCommand): Result<Delay>
+      + Handle(command: UpdateDelayCommand): Result<Delay>
+      + Handle(command: DeleteDelayCommand): Result<Delay>
+    }
+    interface IDelayQueryService <<query service>> {
+      + Handle(query: GetAllDelaysQuery): IEnumerable<Delay>
+      + Handle(query: GetDelayByIdQuery): Delay?
+    }
+    interface IIncidentCommandService <<command service>> {
+      + Handle(command: CreateIncidentCommand): Result<Incident>
+      + Handle(command: UpdateIncidentCommand): Result<Incident>
+      + Handle(command: DeleteIncidentCommand): Result<Incident>
+    }
+    interface IIncidentQueryService <<query service>> {
+      + Handle(query: GetAllIncidentsQuery): IEnumerable<Incident>
+      + Handle(query: GetIncidentByIdQuery): Incident?
+    }
+    interface INotificationCommandService <<command service>> {
+      + Handle(command: CreateNotificationCommand): Result<Notification>
+      + Handle(command: DeleteNotificationCommand): Result<Notification>
+      + Handle(command: MarkNotificationAsReadCommand): Result<Notification>
+    }
+    interface INotificationQueryService <<query service>> {
+      + Handle(query: GetAllNotificationsQuery): IEnumerable<Notification>
+      + Handle(query: GetNotificationsByProfileIdQuery): IEnumerable<Notification>
+      + Handle(query: GetNotificationsByStudentIdQuery): IEnumerable<Notification>
+    }
+  }
+  package "Interfaces" as alerting_interfaces {
+    class DelaysController <<controller>> {
+      .. api/v1/delays ..
+      + GET / : GetDelays()
+      + GET /{delayId:int} : GetDelayById()
+      + POST / : CreateDelay()
+      + PUT /{delayId:int} : UpdateDelay()
+      + DELETE /{delayId:int} : DeleteDelay()
+    }
+    class IncidentsController <<controller>> {
+      .. api/v1/incidents ..
+      + GET / : GetIncidents()
+      + GET /{incidentId:int} : GetIncidentById()
+      + POST / : CreateIncident()
+      + PUT /{incidentId:int} : UpdateIncident()
+      + DELETE /{incidentId:int} : DeleteIncident()
+    }
+    class NotificationsController <<controller>> {
+      .. api/v1/notifications ..
+      + GET / : GetAllNotifications()
+      + GET /profile/{profileId:int} : GetNotificationsByProfileId()
+      + GET /student/{studentId:int} : GetNotificationsByStudentId()
+      + POST / : CreateNotification()
+      + PATCH /{notificationId:int}/read : MarkNotificationAsRead()
+    }
+  }
+}
+
+package "Subscription & Billing Bounded Context" as billing {
+  package "Domain" as billing_domain {
+    class Plan <<aggregate>> {
+      - Id: PlanId
+      - Name: string
+      - Description: string
+      - ReferencePrice: decimal
+      - Currency: string
+      - BillingPeriodMonths: int?
+      - VehicleLimit: int?
+      - Active: bool
+      - IsAvailable: bool
+    }
+    class Subscription <<aggregate>> {
+      - Id: SubscriptionId
+      - PlanId: PlanId
+      - DriverProfileId: string
+      - Status: ESubscriptionStatus
+      - StartedAt: DateOnly
+      - CurrentPeriodStart: DateOnly
+      - CurrentPeriodEnd: DateOnly
+      - VehicleLimit: int?
+      - AutoRenew: bool
+      - PausedAt: DateTimeOffset?
+      - CancelledAt: DateTimeOffset?
+      - CreatedAt: DateTimeOffset
+      + StatusOn(today): ESubscriptionStatus
+      + IsActiveOn(today): bool
+      + Pause(today, now): void
+      + Resume(today): void
+      + Cancel(today, now): void
+    }
+    enum ESubscriptionStatus {
+      Pending
+      Active
+      Paused
+      Expired
+      Cancelled
+    }
+    class PlanId <<value object>> {
+      - Value: int
+    }
+    class SubscriptionId <<value object>> {
+      - Value: int
+    }
+    class ActivateSubscriptionCommand <<command>> {
+      - DriverProfileId: string
+      - PlanId: PlanId
+      - StartedAt: DateOnly
+    }
+    class CancelSubscriptionCommand <<command>> {
+      - SubscriptionId: SubscriptionId
+      - DriverProfileId: string
+    }
+    class ChangeSubscriptionPlanCommand <<command>> {
+      - SubscriptionId: SubscriptionId
+      - DriverProfileId: string
+      - NewPlanId: PlanId
+      - RequestedStatus: ESubscriptionStatus
+    }
+    class ChangeSubscriptionStatusCommand <<command>> {
+      - SubscriptionId: SubscriptionId
+      - DriverProfileId: string
+      - Status: ESubscriptionStatus
+    }
+    class CreatePlanCommand <<command>> {
+      - Name: string
+      - Description: string
+      - ReferencePrice: decimal
+      - Currency: string
+      - BillingPeriodMonths: int?
+      - VehicleLimit: int?
+      - Active: bool
+    }
+    class GetAllPlansQuery <<query>> {
+    }
+    class GetAllSubscriptionsQuery <<query>> {
+      - DriverProfileId: string?
+      - IncludeCancelled: bool
+    }
+    class GetPlanByIdQuery <<query>> {
+      - PlanId: int
+    }
+    class GetSubscriptionByIdQuery <<query>> {
+      - SubscriptionId: int
+    }
+    interface IPlanRepository <<repository>> {
+      + FindByIdAsync(id: PlanId): Plan?
+      + FindByIdAsNoTrackingAsync(id: PlanId): Plan?
+      + ExistsByNameAsync(name: string): bool
+    }
+    interface ISubscriptionRepository <<repository>> {
+      + FindByIdAsync(id: SubscriptionId): Subscription?
+      + FindByIdAsNoTrackingAsync(id: SubscriptionId): Subscription?
+      + FindByDriverProfileIdAsNoTrackingAsync(driverProfileId: string): IEnumerable<Subscription>
+      + FindCurrentByDriverProfileIdAsync(driverProfileId: string, today: DateOnly): Subscription?
+      + FindLatestByDriverAndPlanAsync(driverProfileId: string, planId: PlanId): Subscription?
+    }
+  }
+  package "Application" as billing_application {
+    interface IPlanCommandService <<command service>> {
+      + Handle(command: CreatePlanCommand): Result<Plan>
+    }
+    interface IPlanQueryService <<query service>> {
+      + Handle(query: GetAllPlansQuery): IEnumerable<Plan>
+      + Handle(query: GetPlanByIdQuery): Plan?
+    }
+    interface ISubscriptionCommandService <<command service>> {
+      + Handle(command: ActivateSubscriptionCommand): Result<SubscriptionActivation>
+      + Handle(command: ChangeSubscriptionStatusCommand): Result<Subscription>
+      + Handle(command: CancelSubscriptionCommand): Result<Subscription>
+      + Handle(command: ChangeSubscriptionPlanCommand): Result<Subscription>
+    }
+    interface ISubscriptionQueryService <<query service>> {
+      + Handle(query: GetAllSubscriptionsQuery): IEnumerable<Subscription>
+      + Handle(query: GetSubscriptionByIdQuery): Subscription?
+    }
+  }
+  package "Interfaces" as billing_interfaces {
+    class PlansController <<controller>> {
+      .. api/v1/plans ..
+      + GET / : GetAllPlans()
+      + GET /{planId:int} : GetPlanById()
+      + POST / : CreatePlan()
+    }
+    class SubscriptionsController <<controller>> {
+      .. api/v1/subscriptions ..
+      + GET / : GetSubscriptions()
+      + GET /{subscriptionId:int} : GetSubscriptionById()
+      + POST / : ActivateSubscription()
+      + PUT /{subscriptionId:int} : UpdateSubscription()
+      + DELETE /{subscriptionId:int} : CancelSubscription()
+    }
+  }
+}
+
+package "Shared Kernel" as shared {
+  package "Domain" as shared_domain {
+    abstract class AggregateRoot <<aggregate>> {
+      - DomainEvents: IReadOnlyCollection<IEvent>
+      + ClearDomainEvents(): void
+    }
+    interface IAggregateRoot <<aggregate>> {
+      + ClearDomainEvents(): void
+    }
+    interface IAuditableEntity <<entity>> {
+    }
+    interface IEntityId <<value object>> {
+    }
+    interface IEvent <<event>> {
+    }
+    interface IBaseRepository <<repository>> {
+      + AddAsync(entity: TEntity): Task
+      + FindByIdAsync(id: int): TEntity?
+      + FindByIdAsNoTrackingAsync(id: int): TEntity?
+      + Update(entity: TEntity): void
+      + Remove(entity: TEntity): void
+      + ListAsync(): IEnumerable<TEntity>
+      + ListAsNoTrackingAsync(): IEnumerable<TEntity>
+    }
+    interface IUnitOfWork <<repository>> {
+      + CompleteAsync(): Task
+    }
+    enum EErrorType {
+      Failure
+      Validation
+      NotFound
+      Conflict
+      Unauthorized
+      Forbidden
+      Unexpected
+    }
+    class Error <<error>> {
+      - Code: string
+      - Message: string
+      - Type: EErrorType
+      + {static} NotFound(code, message): Error
+      + {static} Conflict(code, message): Error
+      + {static} Validation(code, message): Error
+      + {static} Failure(code, message): Error
+      + {static} Unauthorized(code, message): Error
+      + {static} Forbidden(code, message): Error
+      + {static} Unexpected(code, message): Error
+    }
+  }
+  package "Application" as shared_application {
+    class Result <<model>> {
+      - IsSuccess: bool
+      - IsFailure: bool
+      - Value: T?
+      - Message: string
+      - Error: Enum?
+      - DomainError: DomainErrorModel
+      + {static} Success(value): Result<T>
+      + {static} Failure(error, message): Result<T>
+      + {static} Failure(error): Result<T>
+      + {static} Failure(error, errorEnum): Result<T>
+      + {static} Success(): Result
+      + Failure(error, message): new static Result
+      + Failure(error): new static Result
+      + {static} Failure(error, errorEnum): Result
+    }
+  }
+  package "Infrastructure" as shared_infrastructure {
+    class AppDbContext <<infrastructure>> {
+    }
+    class BaseRepository <<infrastructure>> {
+      + AddAsync(entity): Task
+      + FindByIdAsync(id): Task<TEntity?>
+      + FindByIdAsNoTrackingAsync(id): Task<TEntity?>
+      + Update(entity): void
+      + Remove(entity): void
+      + ListAsync(): Task<IEnumerable<TEntity>>
+      + ListAsNoTrackingAsync(): Task<IEnumerable<TEntity>>
+    }
+    class UnitOfWork <<infrastructure>> {
+      + CompleteAsync(): Task
+    }
+  }
+}
+
+' Relationships derived from inheritance, composition and constructor dependencies
+AggregateRoot ..|> IAggregateRoot
+AuthenticationController ..> IUserCommandService
+BaseRepository ..|> IBaseRepository
+DataDeletionRequest --> EDeletionRequestStatus
+DataDeletionRequest --|> AggregateRoot
+DataDeletionRequest ..|> IAuditableEntity
+DataDeletionRequestsController ..> IDataDeletionRequestCommandService
+DataDeletionRequestsController ..> IDataDeletionRequestQueryService
+Delay *-- "*" AffectedStudent
+Delay --> EAlertPriority
+Delay --> EDelayMagnitude
+Delay --|> AggregateRoot
+Delay ..|> IAuditableEntity
+DelaysController ..> IDelayCommandService
+DelaysController ..> IDelayQueryService
+IDataDeletionRequestCommandService ..> IDataDeletionRequestRepository
+IDataDeletionRequestCommandService ..> IProfileRepository
+IDataDeletionRequestCommandService ..> IStudentRepository
+IDataDeletionRequestQueryService ..> IDataDeletionRequestRepository
+IDataDeletionRequestRepository ..|> IBaseRepository
+IDelayCommandService ..> IDelayRepository
+IDelayQueryService ..> IDelayRepository
+IDelayRepository ..|> IBaseRepository
+IIncidentCommandService ..> IIncidentRepository
+IIncidentQueryService ..> IIncidentRepository
+IIncidentRepository ..|> IBaseRepository
+INotificationCommandService ..> INotificationRepository
+INotificationQueryService ..> INotificationRepository
+INotificationRepository ..|> IBaseRepository
+IPlanCommandService ..> IPlanRepository
+IPlanQueryService ..> IPlanRepository
+IPlanRepository ..|> IBaseRepository
+IProfileCommandService ..> IProfileRepository
+IProfileQueryService ..> IProfileRepository
+IProfileRepository ..|> IBaseRepository
+IRouteCommandService ..> IRouteRepository
+IRouteQueryService ..> IRouteRepository
+IRouteRepository ..|> IBaseRepository
+IStudentCommandService ..> IStudentRepository
+IStudentQueryService ..> IStudentRepository
+IStudentRepository ..|> IBaseRepository
+ISubscriptionCommandService ..> IPlanRepository
+ISubscriptionCommandService ..> ISubscriptionRepository
+ISubscriptionQueryService ..> ISubscriptionRepository
+ISubscriptionRepository ..|> IBaseRepository
+ITripCommandService ..> IProfilesContextFacade
+ITripCommandService ..> IRouteContextFacade
+ITripCommandService ..> ITripRepository
+ITripCommandService ..> IVehiclesContextFacade
+ITripQueryService ..> ITripRepository
+ITripRepository ..|> IBaseRepository
+ITutorStudentRelationshipCommandService ..> IProfileRepository
+ITutorStudentRelationshipCommandService ..> IStudentRepository
+ITutorStudentRelationshipCommandService ..> ITutorStudentRelationshipRepository
+ITutorStudentRelationshipQueryService ..> ITutorStudentRelationshipRepository
+ITutorStudentRelationshipRepository ..|> IBaseRepository
+IUserCommandService ..> IHashingService
+IUserCommandService ..> IProfilesContextFacade
+IUserCommandService ..> ITokenService
+IUserCommandService ..> IUserRepository
+IUserQueryService ..> IUserRepository
+IUserRepository ..|> IBaseRepository
+IVehicleCommandService ..> IVehicleRepository
+IVehicleQueryService ..> IVehicleRepository
+IVehicleRepository ..|> IBaseRepository
+IamContextFacade ..> IUserCommandService
+IamContextFacade ..> IUserQueryService
+IamContextFacade ..|> IIamContextFacade
+Incident *-- "*" AffectedStudent
+Incident --> EAlertPriority
+Incident --|> AggregateRoot
+Incident ..|> IAuditableEntity
+IncidentsController ..> IIncidentCommandService
+IncidentsController ..> IIncidentQueryService
+Notification --> EJourneyEventType
+Notification --> ENotificationCategory
+Notification --> ENotificationPriority
+Notification --> ENotificationType
+Notification --|> AggregateRoot
+NotificationsController ..> INotificationCommandService
+NotificationsController ..> INotificationQueryService
+Plan --|> AggregateRoot
+PlansController ..> IPlanCommandService
+PlansController ..> IPlanQueryService
+Profile --> EProfileType
+Profile --> PersonName
+Profile --> PhoneNumber
+Profile --|> AggregateRoot
+Profile ..|> IAuditableEntity
+ProfilesContextFacade ..> IProfileQueryService
+ProfilesContextFacade ..> IStudentQueryService
+ProfilesContextFacade ..|> IProfilesContextFacade
+ProfilesController ..> IProfileCommandService
+ProfilesController ..> IProfileQueryService
+Route *-- "*" RouteAssignment
+Route *-- "*" RouteSchedule
+Route *-- "*" RouteStop
+Route --> ERouteShift
+Route --> ERouteStatus
+Route --|> AggregateRoot
+RouteContextFacade ..> IRouteQueryService
+RouteContextFacade ..|> IRouteContextFacade
+RoutesController ..> IRouteCommandService
+RoutesController ..> IRouteQueryService
+Student --> EStudentStatus
+Student --> PersonName
+Student --|> AggregateRoot
+Student ..|> IAuditableEntity
+StudentsController ..> IStudentCommandService
+StudentsController ..> IStudentQueryService
+Subscription --> ESubscriptionStatus
+Subscription --|> AggregateRoot
+SubscriptionsController ..> ISubscriptionCommandService
+SubscriptionsController ..> ISubscriptionQueryService
+Trip *-- "*" TripPassenger
+Trip *-- "*" TripStop
+Trip --> ETripShift
+Trip --> ETripStatus
+Trip --|> AggregateRoot
+Trip ..|> IAuditableEntity
+TripStop --> ETripStopStatus
+TripsController ..> ITripCommandService
+TripsController ..> ITripQueryService
+TutorStudentRelationship --> EAuthorizationStatus
+TutorStudentRelationship --> ERelationshipType
+TutorStudentRelationshipsController ..> ITutorStudentRelationshipCommandService
+TutorStudentRelationshipsController ..> ITutorStudentRelationshipQueryService
+UnitOfWork ..> AppDbContext
+UnitOfWork ..|> IUnitOfWork
+User --|> AggregateRoot
+User ..|> IAuditableEntity
+UsersController ..> IUserCommandService
+UsersController ..> IUserQueryService
+Vehicle *-- "*" Credential
+Vehicle --> EVehicleStatus
+Vehicle --> LicensePlate
+Vehicle --|> AggregateRoot
+VehiclesContextFacade ..> IVehicleQueryService
+VehiclesContextFacade ..|> IVehiclesContextFacade
+VehiclesController ..> IVehicleCommandService
+VehiclesController ..> IVehicleQueryService
+@enduml
