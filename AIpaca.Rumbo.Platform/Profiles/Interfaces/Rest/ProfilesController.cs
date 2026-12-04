@@ -1,5 +1,6 @@
 using AIpaca.Rumbo.Platform.Profiles.Application.CommandServices;
 using AIpaca.Rumbo.Platform.Profiles.Application.QueryServices;
+using AIpaca.Rumbo.Platform.Profiles.Domain.Model.Errors;
 using AIpaca.Rumbo.Platform.Profiles.Domain.Model.Queries;
 using AIpaca.Rumbo.Platform.Profiles.Interfaces.Rest.Resources;
 using AIpaca.Rumbo.Platform.Profiles.Interfaces.Rest.Transform;
@@ -84,5 +85,28 @@ public class ProfilesController(
             _problemDetailsFactory,
             createdProfile => CreatedAtAction(nameof(GetProfileById), new { profileId = createdProfile.Id }, 
                 ProfileResourceFromEntityAssembler.ToResourceFromEntity(createdProfile)));
+    }
+
+    [HttpPut("{profileId:int}")]
+    [EndpointSummary("Update a profile")]
+    [EndpointDescription("Correct the name and the phone number of a profile. The account and the role are not editable.")]
+    [ProducesResponseType(typeof(ProfileResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateProfile(int profileId, UpdateProfileResource resource, CancellationToken cancellationToken)
+    {
+        var command = UpdateProfileContactCommandFromResourceAssembler.ToCommandFromResource(profileId, resource);
+        var result = await profileCommandService.Handle(command, cancellationToken);
+
+        if (result.IsSuccess)
+            return Ok(ProfileResourceFromEntityAssembler.ToResourceFromEntity(result.Value!));
+
+        var statusCode = result.Error is EProfileErrors.ProfileNotFound
+            ? StatusCodes.Status404NotFound
+            : StatusCodes.Status400BadRequest;
+        return _problemDetailsFactory.CreateProblemDetails(this, statusCode, result.Error,
+            statusCode == StatusCodes.Status404NotFound
+                ? $"No profile was found with identifier {profileId}."
+                : $"A profile needs a first and a last name of up to 40 characters and a nine-digit phone number.");
     }
 }

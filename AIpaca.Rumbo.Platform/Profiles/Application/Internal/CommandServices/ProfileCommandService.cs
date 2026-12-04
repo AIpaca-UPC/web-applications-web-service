@@ -23,4 +23,20 @@ public class ProfileCommandService(
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<Profile>.Success(profile);
     }
+
+    public async Task<Result<Profile>> Handle(UpdateProfileContactCommand command, CancellationToken cancellationToken)
+    {
+        var profile = await profileRepository.FindByIdAsync(command.ProfileId, cancellationToken);
+        if (profile is null)
+            return Result<Profile>.Failure(ProfileErrors.ProfileNotFound, EProfileErrors.ProfileNotFound);
+
+        if (!Profile.HasValidContact(command.FirstName, command.LastName, command.PhoneNumber))
+            return Result<Profile>.Failure(ProfileErrors.InvalidProfileData, EProfileErrors.InvalidProfileData);
+
+        profile.UpdateContact(command.FirstName, command.LastName, command.PhoneNumber);
+        profileRepository.Update(profile);
+        await unitOfWork.CompleteAsync(cancellationToken);
+
+        return Result<Profile>.Success(profile);
+    }
 }

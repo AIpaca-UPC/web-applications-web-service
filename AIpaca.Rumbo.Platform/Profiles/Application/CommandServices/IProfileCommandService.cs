@@ -10,4 +10,6 @@ namespace AIpaca.Rumbo.Platform.Profiles.Application.CommandServices;
 public interface IProfileCommandService
 {
     Task<Result<Profile>> Handle(CreateProfileCommand command, CancellationToken cancellationToken);
+
+    Task<Result<Profile>> Handle(UpdateProfileContactCommand command, CancellationToken cancellationToken);
 }
