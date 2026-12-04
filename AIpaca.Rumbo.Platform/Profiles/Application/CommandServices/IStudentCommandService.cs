@@ -10,4 +10,6 @@ namespace AIpaca.Rumbo.Platform.Profiles.Application.CommandServices;
 public interface IStudentCommandService
 {
     Task<Result<Student>> Handle(RegisterStudentCommand command, CancellationToken cancellationToken);
+
+    Task<Result<Student>> Handle(UpdateStudentInformationCommand command, CancellationToken cancellationToken);
 }

@@ -1,5 +1,6 @@
 using AIpaca.Rumbo.Platform.Profiles.Application.CommandServices;
 using AIpaca.Rumbo.Platform.Profiles.Application.QueryServices;
+using AIpaca.Rumbo.Platform.Profiles.Domain.Model.Errors;
 using AIpaca.Rumbo.Platform.Profiles.Domain.Model.Queries;
 using AIpaca.Rumbo.Platform.Profiles.Interfaces.Rest.Resources;
 using AIpaca.Rumbo.Platform.Profiles.Interfaces.Rest.Transform;
@@ -80,5 +81,28 @@ public class StudentsController(
             _problemDetailsFactory,
             registeredStudent => CreatedAtAction(nameof(GetStudentById), new { studentId = registeredStudent.Id }, 
                 StudentResourceFromEntityAssembler.ToResourceFromEntity(registeredStudent)));
+    }
+
+    [HttpPut("{studentId:int}")]
+    [EndpointSummary("Update a student")]
+    [EndpointDescription("Correct the details of a student. A student is not deleted here: removing a child's data goes through a data deletion request.")]
+    [ProducesResponseType(typeof(StudentResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateStudent(int studentId, UpdateStudentResource resource, CancellationToken cancellationToken)
+    {
+        var command = UpdateStudentInformationCommandFromResourceAssembler.ToCommandFromResource(studentId, resource);
+        var result = await studentCommandService.Handle(command, cancellationToken);
+
+        if (result.IsSuccess)
+            return Ok(StudentResourceFromEntityAssembler.ToResourceFromEntity(result.Value!));
+
+        var statusCode = result.Error is EProfileErrors.StudentNotFound
+            ? StatusCodes.Status404NotFound
+            : StatusCodes.Status400BadRequest;
+        return _problemDetailsFactory.CreateProblemDetails(this, statusCode, result.Error,
+            statusCode == StatusCodes.Status404NotFound
+                ? $"No student was found with identifier {studentId}."
+                : "A student needs a first and a last name of up to 40 characters, a school and a birth date in the past.");
     }
 }
