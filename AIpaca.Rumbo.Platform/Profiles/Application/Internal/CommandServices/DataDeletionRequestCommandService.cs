@@ -21,6 +21,15 @@ public class DataDeletionRequestCommandService(
 {
     public async Task<Result<DataDeletionRequest>> Handle(RequestStudentDataDeletionCommand command, CancellationToken cancellationToken)
     {
+        // A request is only meaningful for a student and a requester that actually exist.
+        var student = await studentRepository.FindByIdAsync(command.StudentId, cancellationToken);
+        if (student is null)
+            return Result<DataDeletionRequest>.Failure(ProfileErrors.StudentNotFound, EProfileErrors.StudentNotFound);
+
+        var requester = await profileRepository.FindByIdAsync(command.RequestedByProfileId, cancellationToken);
+        if (requester is null)
+            return Result<DataDeletionRequest>.Failure(ProfileErrors.ProfileNotFound, EProfileErrors.ProfileNotFound);
+
         var dataDeletionRequest = new DataDeletionRequest(command);
         await dataDeletionRequestRepository.AddAsync(dataDeletionRequest, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
