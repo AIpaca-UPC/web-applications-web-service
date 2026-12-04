@@ -11,4 +11,6 @@ public interface IProfileQueryService
     Task<Profile?> Handle(GetProfileByIdQuery query, CancellationToken cancellationToken);
     
     Task<Profile?> Handle(GetProfileByAccountIdQuery query, CancellationToken cancellationToken);
+    
+    Task<IEnumerable<Profile>> Handle(GetAllProfilesQuery query, CancellationToken cancellationToken);
 }
