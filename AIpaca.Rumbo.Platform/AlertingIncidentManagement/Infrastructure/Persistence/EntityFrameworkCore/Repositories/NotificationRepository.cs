@@ -20,6 +20,12 @@ public class NotificationRepository(AppDbContext context) : BaseRepository<Notif
     /// <param name="profileId">The identifier of the recipient profile.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
     /// <returns>A collection of notifications addressed to the profile.</returns>
+    public async Task<Notification?> FindByIdAsync(NotificationId id, CancellationToken cancellationToken)
+    {
+        return await Context.Set<Notification>()
+            .FirstOrDefaultAsync(notification => notification.Id == id, cancellationToken);
+    }
+
     public async Task<IEnumerable<Notification>> FindByProfileIdAsync(
         ProfileId profileId, CancellationToken cancellationToken = default)
     {
