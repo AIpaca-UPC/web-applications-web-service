@@ -5,7 +5,9 @@ using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Infrastructure.Persisten
 using AIpaca.Rumbo.Platform.Profiles.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using AIpaca.Rumbo.Platform.RouteScheduleManagement.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using AIpaca.Rumbo.Platform.AlertingIncidentManagement.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using AIpaca.Rumbo.Platform.SubscriptionBilling.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Infrastructure.Persistence.EntityFrameworkCore.Configuration.Extensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace AIpaca.Rumbo.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
@@ -84,7 +86,7 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
         builder.ApplyRouteScheduleManagementConfiguration();
 
         // Trip Execution & Monitoring Context
-        // builder.ApplyTripExecutionMonitoringConfiguration();
+        builder.ApplyTripExecutionMonitoringConfiguration();
 
         // Alerting & Incident Management Context
         builder.ApplyAlertingIncidentManagementDefaultConfiguration();
@@ -93,7 +95,7 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
         builder.ApplySubscriptionBillingConfiguration();
 
         // Identity & Access Management Context
-        // builder.ApplyIdentityAccessManagementConfiguration();
+        builder.ApplyIdentityAccessManagementConfiguration();
 
         // General Naming Convention for the database objects
         builder.UseSnakeCaseNamingConvention();

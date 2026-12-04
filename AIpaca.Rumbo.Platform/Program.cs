@@ -54,6 +54,34 @@ using AIpaca.Rumbo.Platform.SubscriptionBilling.Application.QueryServices;
 using AIpaca.Rumbo.Platform.SubscriptionBilling.Domain.Repositories;
 using AIpaca.Rumbo.Platform.SubscriptionBilling.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Application.CommandServices;
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Application.Internal.CommandServices;
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Application.Internal.QueryServices;
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Application.QueryServices;
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Domain.Repositories;
+using AIpaca.Rumbo.Platform.TripExecutionMonitoring.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Application.Acl;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Application.CommandServices;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Application.Internal.CommandServices;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Application.Internal.OutboundServices;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Application.Internal.QueryServices;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Application.QueryServices;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Domain.Repositories;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Infrastructure.Hashing.BCrypt.Services;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Infrastructure.Middleware.Extensions;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Infrastructure.Tokens.Jwt.Configuration;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Infrastructure.Tokens.Jwt.Services;
+using AIpaca.Rumbo.Platform.IdentityAccessManagement.Interfaces.Acl;
+
+using AIpaca.Rumbo.Platform.Profiles.Application.Acl;
+using AIpaca.Rumbo.Platform.Profiles.Interfaces.Acl;
+using AIpaca.Rumbo.Platform.RouteScheduleManagement.Application.Acl;
+using AIpaca.Rumbo.Platform.RouteScheduleManagement.Interfaces.Acl;
+using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Application.Acl;
+using AIpaca.Rumbo.Platform.VehicleCredentialManagement.Interfaces.Acl;
+
 var builder = WebApplication.CreateBuilder(args);
 var port = Environment.GetEnvironmentVariable("PORT");
 if (!string.IsNullOrWhiteSpace(port))
@@ -99,7 +127,26 @@ builder.Services.AddSingleton<IStringLocalizer<ErrorMessages>, StringLocalizer<E
 builder.Services.AddSingleton<IStringLocalizer<CommonMessages>, StringLocalizer<CommonMessages>>();
 builder.Services.AddSingleton<ProblemDetailsFactory>();
 
+// Trip Execution & Monitoring Bounded Context
+builder.Services.AddScoped<ITripRepository, TripRepository>();
+builder.Services.AddScoped<ITripCommandService, TripCommandService>();
+builder.Services.AddScoped<ITripQueryService, TripQueryService>();
+
+// Anti-corruption layers: the only door a bounded context has into another one.
+builder.Services.AddScoped<IRouteContextFacade, RouteContextFacade>();
+builder.Services.AddScoped<IProfilesContextFacade, ProfilesContextFacade>();
+builder.Services.AddScoped<IVehiclesContextFacade, VehiclesContextFacade>();
+
 builder.Services.AddOpenApi();
+
+// Identity & Access Management Bounded Context
+builder.Services.Configure<TokenSettings>(builder.Configuration.GetSection("TokenSettings"));
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUserCommandService, UserCommandService>();
+builder.Services.AddScoped<IUserQueryService, UserQueryService>();
+builder.Services.AddScoped<IHashingService, HashingService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<IIamContextFacade, IamContextFacade>();
 
 // Shared Bounded Context
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -140,6 +187,8 @@ builder.Services.AddScoped<IPlanCommandService, PlanCommandService>();
 builder.Services.AddScoped<ISubscriptionCommandService, SubscriptionCommandService>();
 builder.Services.AddScoped<IPlanQueryService, PlanQueryService>();
 builder.Services.AddScoped<ISubscriptionQueryService, SubscriptionQueryService>();
+
+
 
 // Identity & Access Management Bounded Context
 
