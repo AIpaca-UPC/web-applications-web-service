@@ -44,7 +44,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("int")
                         .HasColumnName("priority");
 
-                    b.Property<DateTimeOffset?>("ReadAt")
+                    b.Property<DateTime?>("ReadAt")
                         .HasColumnType("datetime")
                         .HasColumnName("read_at");
 
@@ -80,6 +80,43 @@ namespace AIpaca.Rumbo.Platform.Migrations
                     b.ToTable("notifications");
                 });
 
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.IdentityAccessManagement.Domain.Model.Aggregates.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_users");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_users_username");
+
+                    b.ToTable("users", (string)null);
+                });
+
             modelBuilder.Entity("AIpaca.Rumbo.Platform.Profiles.Domain.Model.Aggregates.DataDeletionRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -87,7 +124,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset?>("CreatedAt")
+                    b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("created_at");
 
@@ -104,7 +141,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("int")
                         .HasColumnName("student_id");
 
-                    b.Property<DateTimeOffset?>("UpdatedAt")
+                    b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("updated_at");
 
@@ -125,7 +162,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("int")
                         .HasColumnName("account_id");
 
-                    b.Property<DateTimeOffset?>("CreatedAt")
+                    b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("created_at");
 
@@ -133,7 +170,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("int")
                         .HasColumnName("profile_type");
 
-                    b.Property<DateTimeOffset?>("UpdatedAt")
+                    b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("updated_at");
 
@@ -154,11 +191,11 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("int")
                         .HasColumnName("id");
 
-                    b.Property<DateOnly>("BirthDate")
+                    b.Property<DateTime>("BirthDate")
                         .HasColumnType("date")
                         .HasColumnName("birth_date");
 
-                    b.Property<DateTimeOffset?>("CreatedAt")
+                    b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("created_at");
 
@@ -172,7 +209,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("longtext")
                         .HasColumnName("status");
 
-                    b.Property<DateTimeOffset?>("UpdatedAt")
+                    b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime")
                         .HasColumnName("updated_at");
 
@@ -383,6 +420,87 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasDatabaseName("i_x_billing_subscriptions_plan_id");
 
                     b.ToTable("billing_subscriptions", (string)null);
+                });
+
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.TripExecutionMonitoring.Domain.Model.Aggregates.Trip", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DriverName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("driver_name");
+
+                    b.Property<int>("DriverProfileId")
+                        .HasColumnType("int")
+                        .HasColumnName("driver_profile_id");
+
+                    b.Property<string>("RouteCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("route_code");
+
+                    b.Property<int>("RouteId")
+                        .HasColumnType("int")
+                        .HasColumnName("route_id");
+
+                    b.Property<string>("RouteName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("route_name");
+
+                    b.Property<DateTime>("ServiceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("service_date");
+
+                    b.Property<int>("Shift")
+                        .HasColumnType("int")
+                        .HasColumnName("shift");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("started_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int?>("VehicleId")
+                        .HasColumnType("int")
+                        .HasColumnName("vehicle_id");
+
+                    b.Property<string>("VehiclePlate")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("vehicle_plate");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_trips");
+
+                    b.HasIndex("RouteId", "ServiceDate")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_trips_route_id_service_date");
+
+                    b.ToTable("trips", (string)null);
                 });
 
             modelBuilder.Entity("AIpaca.Rumbo.Platform.VehicleCredentialManagement.Domain.Model.Aggregates.Vehicle", b =>
@@ -638,6 +756,97 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasConstraintName("f_k_billing_subscriptions_billing_plans_plan_id");
                 });
 
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.TripExecutionMonitoring.Domain.Model.Aggregates.Trip", b =>
+                {
+                    b.OwnsMany("AIpaca.Rumbo.Platform.TripExecutionMonitoring.Domain.Model.Aggregates.TripPassenger", "Passengers", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("FullName")
+                                .IsRequired()
+                                .HasMaxLength(160)
+                                .HasColumnType("varchar(160)")
+                                .HasColumnName("full_name");
+
+                            b1.Property<int>("StopPosition")
+                                .HasColumnType("int")
+                                .HasColumnName("stop_position");
+
+                            b1.Property<int>("StudentId")
+                                .HasColumnType("int")
+                                .HasColumnName("student_id");
+
+                            b1.Property<int>("TripId")
+                                .HasColumnType("int")
+                                .HasColumnName("trip_id");
+
+                            b1.HasKey("Id")
+                                .HasName("p_k_trip_passengers");
+
+                            b1.HasIndex("TripId")
+                                .HasDatabaseName("i_x_trip_passengers_trip_id");
+
+                            b1.ToTable("trip_passengers", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId")
+                                .HasConstraintName("f_k_trip_passengers_trips_trip_id");
+                        });
+
+                    b.OwnsMany("AIpaca.Rumbo.Platform.TripExecutionMonitoring.Domain.Model.Aggregates.TripStop", "Stops", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Address")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("varchar(250)")
+                                .HasColumnName("address");
+
+                            b1.Property<DateTime?>("ConfirmedAt")
+                                .HasColumnType("datetime")
+                                .HasColumnName("confirmed_at");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("int")
+                                .HasColumnName("position");
+
+                            b1.Property<TimeSpan?>("ScheduledTime")
+                                .HasColumnType("time")
+                                .HasColumnName("scheduled_time");
+
+                            b1.Property<int>("Status")
+                                .HasColumnType("int")
+                                .HasColumnName("status");
+
+                            b1.Property<int>("TripId")
+                                .HasColumnType("int")
+                                .HasColumnName("trip_id");
+
+                            b1.HasKey("Id")
+                                .HasName("p_k_trip_stops");
+
+                            b1.HasIndex("TripId")
+                                .HasDatabaseName("i_x_trip_stops_trip_id");
+
+                            b1.ToTable("trip_stops", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("TripId")
+                                .HasConstraintName("f_k_trip_stops_trips_trip_id");
+                        });
+
+                    b.Navigation("Passengers");
+
+                    b.Navigation("Stops");
+                });
+
             modelBuilder.Entity("AIpaca.Rumbo.Platform.VehicleCredentialManagement.Domain.Model.Aggregates.Vehicle", b =>
                 {
                     b.OwnsOne("AIpaca.Rumbo.Platform.VehicleCredentialManagement.Domain.Model.ValueObjects.LicensePlate", "Plate", b1 =>
@@ -673,7 +882,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                                 .HasColumnType("int")
                                 .HasColumnName("id");
 
-                            b1.Property<DateOnly?>("ExpiresAt")
+                            b1.Property<DateTime?>("ExpiresAt")
                                 .HasColumnType("date")
                                 .HasColumnName("expires_at");
 
@@ -701,7 +910,7 @@ namespace AIpaca.Rumbo.Platform.Migrations
                                 .HasColumnType("int")
                                 .HasColumnName("verification_status");
 
-                            b1.Property<DateTimeOffset?>("VerifiedAt")
+                            b1.Property<DateTime?>("VerifiedAt")
                                 .HasColumnType("datetime")
                                 .HasColumnName("verified_at");
 
