@@ -94,4 +94,37 @@ public class VehicleCommandService(IVehicleRepository vehicleRepository,
 
         return Result<Vehicle>.Success(vehicle);
     }
+    
+    /// <summary>
+    /// Removes a vehicle from the fleet.
+    /// </summary>
+    /// <remarks>
+    /// The credentials declared for it are owned by the vehicle, so they leave with it. Routes
+    /// keep a plain identifier rather than a foreign key, by design: a route that pointed at
+    /// this vehicle is left without one instead of being deleted along with it.
+    /// </remarks>
+    /// <param name="command">Vehicle to remove.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The vehicle that was removed, or the reason it was not.</returns>
+    public async Task<Result<Vehicle>> Handle(
+        DeleteVehicleCommand command,
+        CancellationToken cancellationToken)
+    {
+        if (command.VehicleId < 1)
+            return Result<Vehicle>.Failure(
+                VehiclesError.InvalidVehicleData, "Vehicle ID must be positive.");
+
+        var vehicle = await vehicleRepository.FindByIdAsync(
+            new VehicleId(command.VehicleId), cancellationToken);
+
+        if (vehicle is null)
+            return Result<Vehicle>.Failure(
+                VehiclesError.VehicleNotFound,
+                $"No vehicle was found with identifier {command.VehicleId}.");
+
+        vehicleRepository.Remove(vehicle);
+        await unitOfWork.CompleteAsync(cancellationToken);
+
+        return Result<Vehicle>.Success(vehicle);
+    }
 }
