@@ -244,6 +244,8 @@ app.UseCors("AllowAllPolicy");
 if(app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 
+// Reads the bearer token and attaches the signed-in user, so [Authorize] endpoints can see it.
+app.UseRequestAuthorization();
 app.UseAuthorization();
 app.MapControllers();
 
