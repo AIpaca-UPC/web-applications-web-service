@@ -14,4 +14,6 @@ public interface IVehicleCommandService
     Task<Result<Vehicle>> Handle(UpdateVehicleCommand command, CancellationToken cancellationToken);
 
     Task<Result<Vehicle>> Handle(RegisterCredentialVerificationCommand command, CancellationToken cancellationToken);
+    
+    Task<Result<Vehicle>> Handle(DeleteVehicleCommand command, CancellationToken cancellationToken);
 }
