@@ -30,14 +30,14 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
     ///     Declares how the date types of the domain travel to and from the database.
     /// </summary>
     /// <remarks>
-    ///     The MySQL provider accepts a DateOnly or a DateTimeOffset when writing but returns a
-    ///     DateTime when reading, which Entity Framework cannot cast back. That is a trait of the
-    ///     provider and not of any one bounded context, so the conversion is declared once here:
-    ///     every context gets it, including the ones not written yet, and nobody has to rediscover
-    ///     the limitation the day a stored date is first read.
+    ///     The MySQL provider accepts a DateOnly, a TimeOnly or a DateTimeOffset when writing but
+    ///     returns a DateTime or a TimeSpan when reading, which Entity Framework cannot cast back.
+    ///     That is a trait of the provider and not of any one bounded context, so the conversion is
+    ///     declared once here: every context gets it, including the ones not written yet, and
+    ///     nobody has to rediscover the limitation the day a stored date is first read.
     ///
-    ///     The column types are kept as they already are, DATE and DATETIME, so this changes how
-    ///     the values are read and written and nothing about the schema.
+    ///     The column types are kept as they already are, DATE, TIME and DATETIME, so this changes
+    ///     how the values are read and written and nothing about the schema.
     /// </remarks>
     /// <param name="configurationBuilder">
     ///     The builder that configures conventions for this context.
@@ -49,6 +49,10 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
         configurationBuilder.Properties<DateOnly>()
             .HaveConversion<DateOnlyConverter>()
             .HaveColumnType("date");
+
+        configurationBuilder.Properties<TimeOnly>()
+            .HaveConversion<TimeOnlyConverter>()
+            .HaveColumnType("time");
 
         configurationBuilder.Properties<DateTimeOffset>()
             .HaveConversion<InstantConverter>()
