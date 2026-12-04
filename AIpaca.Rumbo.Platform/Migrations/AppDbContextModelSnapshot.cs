@@ -19,6 +19,85 @@ namespace AIpaca.Rumbo.Platform.Migrations
                 .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Aggregates.Delay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Cause")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("cause");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Magnitude")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("magnitude");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("priority");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_delays");
+
+                    b.ToTable("delays", (string)null);
+                });
+
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Aggregates.Incident", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("longtext")
+                        .HasColumnName("priority");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_incidents");
+
+                    b.ToTable("incidents", (string)null);
+                });
+
             modelBuilder.Entity("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Aggregates.Notification", b =>
                 {
                     b.Property<int>("Id")
@@ -231,10 +310,18 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasColumnType("longtext")
                         .HasColumnName("authorization_status");
 
+                    b.Property<DateTime>("AuthorizedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("authorized_at");
+
                     b.Property<string>("RelationshipType")
                         .IsRequired()
                         .HasColumnType("longtext")
                         .HasColumnName("relationship_type");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("revoked_at");
 
                     b.Property<int>("StudentId")
                         .HasColumnType("int")
@@ -544,6 +631,72 @@ namespace AIpaca.Rumbo.Platform.Migrations
                         .HasName("p_k_vehicles");
 
                     b.ToTable("vehicles");
+                });
+
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Aggregates.Delay", b =>
+                {
+                    b.OwnsMany("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Entities.AffectedStudent", "AffectedStudents", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("DelayId")
+                                .HasColumnType("int")
+                                .HasColumnName("delay_id");
+
+                            b1.Property<int>("StudentId")
+                                .HasColumnType("int")
+                                .HasColumnName("student_id");
+
+                            b1.HasKey("Id")
+                                .HasName("p_k_delay_affected_students");
+
+                            b1.HasIndex("DelayId")
+                                .HasDatabaseName("i_x_delay_affected_students_delay_id");
+
+                            b1.ToTable("delay_affected_students", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DelayId")
+                                .HasConstraintName("f_k_delay_affected_students_delays_delay_id");
+                        });
+
+                    b.Navigation("AffectedStudents");
+                });
+
+            modelBuilder.Entity("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Aggregates.Incident", b =>
+                {
+                    b.OwnsMany("AIpaca.Rumbo.Platform.AlertingIncidentManagement.Domain.Model.Entities.AffectedStudent", "AffectedStudents", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("int")
+                                .HasColumnName("id");
+
+                            b1.Property<int>("IncidentId")
+                                .HasColumnType("int")
+                                .HasColumnName("incident_id");
+
+                            b1.Property<int>("StudentId")
+                                .HasColumnType("int")
+                                .HasColumnName("student_id");
+
+                            b1.HasKey("Id")
+                                .HasName("p_k_incident_affected_students");
+
+                            b1.HasIndex("IncidentId")
+                                .HasDatabaseName("i_x_incident_affected_students_incident_id");
+
+                            b1.ToTable("incident_affected_students", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("IncidentId")
+                                .HasConstraintName("f_k_incident_affected_students_incidents_incident_id");
+                        });
+
+                    b.Navigation("AffectedStudents");
                 });
 
             modelBuilder.Entity("AIpaca.Rumbo.Platform.Profiles.Domain.Model.Aggregates.Profile", b =>

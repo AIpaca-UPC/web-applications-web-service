@@ -168,6 +168,10 @@ builder.Services.AddScoped<IDataDeletionRequestRepository, DataDeletionRequestRe
 builder.Services.AddScoped<IDataDeletionRequestQueryService, DataDeletionRequestQueryService>();
 builder.Services.AddScoped<IDataDeletionRequestCommandService, DataDeletionRequestCommandService>();
 
+builder.Services.AddScoped<ITutorStudentRelationshipRepository, TutorStudentRelationshipRepository>();
+builder.Services.AddScoped<ITutorStudentRelationshipQueryService, TutorStudentRelationshipQueryService>();
+builder.Services.AddScoped<ITutorStudentRelationshipCommandService, TutorStudentRelationshipCommandService>();
+
 // Route & Schedule Management Bounded Context
 builder.Services.AddScoped<IRouteRepository, RouteRepository>();
 builder.Services.AddScoped<IRouteCommandService, RouteCommandService>();
@@ -179,6 +183,12 @@ builder.Services.AddScoped<IRouteQueryService, RouteQueryService>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationCommandService, NotificationCommandService>();
 builder.Services.AddScoped<INotificationQueryService, NotificationQueryService>();
+builder.Services.AddScoped<IIncidentRepository, IncidentRepository>();
+builder.Services.AddScoped<IIncidentCommandService, IncidentCommandService>();
+builder.Services.AddScoped<IIncidentQueryService, IncidentQueryService>();
+builder.Services.AddScoped<IDelayRepository, DelayRepository>();
+builder.Services.AddScoped<IDelayCommandService, DelayCommandService>();
+builder.Services.AddScoped<IDelayQueryService, DelayQueryService>();
 
 // Subscription & Billing Bounded Context
 builder.Services.AddScoped<IPlanRepository, PlanRepository>();

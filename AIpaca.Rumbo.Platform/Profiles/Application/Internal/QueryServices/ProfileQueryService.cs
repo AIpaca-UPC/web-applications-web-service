@@ -19,4 +19,9 @@ public class ProfileQueryService(IProfileRepository profileRepository) : IProfil
     {
         return await profileRepository.FindByAccountIdAsync(query.AccountId, cancellationToken);
     }
+    
+    public async Task<IEnumerable<Profile>> Handle(GetAllProfilesQuery query, CancellationToken cancellationToken)
+    {
+        return await profileRepository.ListAsNoTrackingAsync(cancellationToken);
+    }
 }

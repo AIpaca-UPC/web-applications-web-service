@@ -9,5 +9,10 @@ public enum AlertingError
     NotificationCreationFailed,
     OperationCancelled,
     DatabaseError,
-    InternalServerError
+    InternalServerError,
+    IncidentNotFound,
+    InvalidIncidentData,
+    IncidentAlreadyResolved,
+    DelayNotFound,
+    InvalidDelayData
 }

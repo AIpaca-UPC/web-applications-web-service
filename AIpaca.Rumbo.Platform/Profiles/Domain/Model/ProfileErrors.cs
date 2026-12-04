@@ -27,4 +27,7 @@ public static class ProfileErrors
 
     public static readonly Error ConcurrentUpdate =
         Error.Conflict("Profiles.ConcurrentUpdate", "Concurrent update or database uniqueness conflict.");
+    
+    public static readonly Error RelationshipNotFound =
+        Error.NotFound("Profiles.RelationshipNotFound", "The specified tutor-student relationship was not found.");
 }
